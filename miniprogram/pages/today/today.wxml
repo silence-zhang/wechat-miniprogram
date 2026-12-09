@@ -1,0 +1,434 @@
+<view class="page-wrap {{darkMode ? 'theme-dark' : ''}}">
+  <!-- Onboarding when no baby profile exists -->
+  <view wx:if="{{!baby && !loading}}" class="onboard-box">
+    <view class="card">
+      <view class="onboard-head">
+        <image class="onboard-avatar" src="/images/baby-avatar.jpg" mode="aspectFill" />
+        <view class="onboard-title-wrap">
+          <text class="onboard-title">欢迎来到萌芽日记</text>
+          <text class="onboard-sub">创建第一位宝宝档案，开启日常喂养与睡眠记录</text>
+        </view>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">宝宝小名</text>
+        <input
+          class="text-input"
+          placeholder="例如：小禾、糯米"
+          maxlength="40"
+          value="{{firstBabyName}}"
+          data-field="firstBabyName"
+          bindinput="onFirstBabyInput"
+        />
+      </view>
+
+      <view class="field-row">
+        <view class="field-col">
+          <text class="field-label">出生日期</text>
+          <picker mode="date" value="{{firstBirthDate}}" data-field="firstBirthDate" bindchange="onFirstBabyInput">
+            <view class="text-input tabular">{{firstBirthDate}}</view>
+          </picker>
+        </view>
+        <view class="field-col">
+          <text class="field-label">默认照护人</text>
+          <input
+            class="text-input"
+            maxlength="40"
+            value="{{firstCaregiver}}"
+            data-field="firstCaregiver"
+            bindinput="onFirstBabyInput"
+          />
+        </view>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">性别</text>
+        <view class="seg-3">
+          <view class="seg-item {{firstGender === 'girl' ? 'active' : ''}}" data-gender="girl" bindtap="onFirstGenderTap">女宝</view>
+          <view class="seg-item {{firstGender === 'boy' ? 'active' : ''}}" data-gender="boy" bindtap="onFirstGenderTap">男宝</view>
+          <view class="seg-item {{firstGender === 'unspecified' ? 'active' : ''}}" data-gender="unspecified" bindtap="onFirstGenderTap">保密</view>
+        </view>
+      </view>
+
+      <button class="btn-primary" bindtap="onCreateFirstBaby">进入今日记录</button>
+    </view>
+
+    <view class="card" wx:if="{{cloudReady}}">
+      <text class="section-title">已有家人创建的宝宝档案？</text>
+      <text class="muted hint-text">输入配偶分享的 6 位家庭邀请码即可直接加入同步</text>
+      <view class="join-row">
+        <input
+          class="text-input join-input tabular"
+          placeholder="输入 6 位邀请码"
+          maxlength="10"
+          value="{{joinCodeInput}}"
+          data-field="joinCodeInput"
+          bindinput="onFirstBabyInput"
+        />
+        <button class="btn-secondary join-btn" bindtap="onJoinByInviteCode">加入同步</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Main Today Workspace -->
+  <view wx:if="{{baby}}">
+    <!-- Baby Context Header -->
+    <view class="top-context">
+      <view>
+        <text class="baby-name">{{baby.name}}</text>
+        <text class="muted baby-meta">{{babyAgeText}} · {{cloudReady ? '微信云同步' : '本机存储'}}</text>
+      </view>
+      <view class="top-add-btn" data-cat="feeding" bindtap="onOpenNewLog">+ 记一笔</view>
+    </view>
+
+    <!-- 7-Day Date Scroller -->
+    <view class="date-strip">
+      <view
+        wx:for="{{recentDays}}"
+        wx:key="dateKey"
+        class="date-pill {{item.dateKey === selectedDateKey ? 'active' : ''}}"
+        data-key="{{item.dateKey}}"
+        bindtap="onSelectDate"
+      >
+        <text class="date-week">{{item.weekday}}</text>
+        <text class="date-num tabular">{{item.dayNum}}</text>
+      </view>
+    </view>
+
+    <!-- Live Running Timer Banner -->
+    <view wx:if="{{activeTimer}}" class="timer-banner">
+      <view>
+        <text class="timer-label">正在进行 · {{activeTimer.label}}</text>
+        <text class="timer-clock tabular">{{timerClockText}}</text>
+      </view>
+      <view class="timer-actions">
+        <view class="timer-cancel" bindtap="onCancelTimer">取消</view>
+        <view class="timer-stop" bindtap="onStopAndSaveTimer">结束并保存</view>
+      </view>
+    </view>
+
+    <!-- 2-Column Daily Summary -->
+    <view class="summary-grid">
+      <view class="card summary-card">
+        <view class="summary-top">
+          <text class="muted summary-label">当日奶量</text>
+          <text class="summary-pct tabular">{{feedProgressPct}}%</text>
+        </view>
+        <view class="summary-val tabular">
+          <text class="summary-big">{{summary.totalFeedMl}}</text>
+          <text class="muted summary-unit">ml</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill amber" style="width: {{feedProgressPct}}%;"></view>
+        </view>
+        <text class="muted summary-foot tabular">{{summary.feedCount}} 次喂养 · 目标 {{baby.targetFeedMl}} ml</text>
+      </view>
+
+      <view class="card summary-card">
+        <view class="summary-top">
+          <text class="muted summary-label">当日睡眠</text>
+          <text class="summary-pct tabular">{{sleepProgressPct}}%</text>
+        </view>
+        <view class="summary-val tabular">
+          <text class="summary-big">{{summary.totalSleepHours}}</text>
+          <text class="muted summary-unit">h</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill indigo" style="width: {{sleepProgressPct}}%;"></view>
+        </view>
+        <text class="muted summary-foot tabular">{{summary.sleepCount}} 段睡眠 · 目标 {{baby.targetSleepHours}} h</text>
+      </view>
+    </view>
+
+    <!-- Quiet Status Strip -->
+    <view class="card status-strip">
+      <text class="muted">距上次喂奶 <text class="strong tabular">{{lastFeedText}}</text></text>
+      <text class="muted">|</text>
+      <text class="muted">尿布 <text class="strong tabular">嘘嘘 {{summary.wetCount}} · 便便 {{summary.dirtyCount}}</text></text>
+    </view>
+
+    <!-- 4 Quick-Log Action Buttons -->
+    <view class="card">
+      <view class="quick-header">
+        <text class="section-title">一键记一笔</text>
+        <text wx:if="{{!activeTimer}}" class="timer-shortcut" data-type="sleep" bindtap="onStartTimer">开始睡前计时</text>
+      </view>
+      <view class="quick-grid">
+        <view class="quick-btn feed" data-cat="feeding" bindtap="onOpenNewLog">记喂奶</view>
+        <view class="quick-btn sleep" data-cat="sleep" bindtap="onOpenNewLog">记睡眠</view>
+        <view class="quick-btn note" data-cat="note" bindtap="onOpenNewLog">日常照片</view>
+        <view class="quick-btn growth" data-cat="growth" bindtap="onOpenNewLog">身高体重</view>
+      </view>
+    </view>
+
+    <!-- Chronological Timeline -->
+    <view class="card timeline-card">
+      <view class="timeline-head">
+        <text class="section-title">每日时间线</text>
+        <view class="filter-tabs">
+          <view class="filter-tab {{filterCategory === 'all' ? 'active' : ''}}" data-cat="all" bindtap="onSelectFilter">全部</view>
+          <view class="filter-tab {{filterCategory === 'feeding' ? 'active' : ''}}" data-cat="feeding" bindtap="onSelectFilter">喂奶</view>
+          <view class="filter-tab {{filterCategory === 'sleep' ? 'active' : ''}}" data-cat="sleep" bindtap="onSelectFilter">睡眠</view>
+          <view class="filter-tab {{filterCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSelectFilter">照片</view>
+          <view class="filter-tab {{filterCategory === 'growth' ? 'active' : ''}}" data-cat="growth" bindtap="onSelectFilter">成长</view>
+        </view>
+      </view>
+
+      <view wx:if="{{dayLogs.length === 0}}" class="empty-box">
+        <image class="empty-img" src="/images/empty-nursery.jpg" mode="aspectFill" />
+        <text class="empty-title">这一天还没有记录</text>
+        <text class="muted empty-desc">点击上方「记喂奶 / 记睡眠 / 日常照片」随时开始记录</text>
+      </view>
+
+      <view wx:else>
+        <view
+          wx:for="{{dayLogs}}"
+          wx:key="_id"
+          class="log-row hairline-row"
+          data-id="{{item._id}}"
+          bindtap="onEditLog"
+        >
+          <view class="log-dot {{item.category}}"></view>
+          <view class="log-main">
+            <view class="log-top">
+              <text class="log-title">{{item.displayTitle}}</text>
+              <text class="muted log-time tabular">{{item.displayTime}}</text>
+            </view>
+            <text class="muted log-sub tabular">
+              {{item.displayMetric}}{{item.displayMetric && item.caregiver ? ' · ' : ''}}{{item.caregiver || ''}}{{item.note ? ' · ' + item.note : ''}}
+            </text>
+            <view wx:if="{{item.photos && item.photos.length}}" class="timeline-photos">
+              <image
+                wx:for="{{item.photos}}"
+                wx:for-item="photoUrl"
+                wx:key="*this"
+                class="timeline-photo-thumb"
+                src="{{photoUrl}}"
+                mode="aspectFill"
+                data-url="{{photoUrl}}"
+                data-urls="{{item.photos}}"
+                catchtap="onPreviewPhoto"
+              />
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Bottom Sheet Modal for Adding / Editing Log -->
+  <view wx:if="{{sheetOpen}}" class="sheet-mask" bindtap="onCloseSheet">
+    <view class="sheet-panel {{darkMode ? 'theme-dark' : ''}}" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">{{editingLogId ? '编辑日常记录' : '快速记录宝宝日常'}}</text>
+        <text class="muted sheet-close" bindtap="onCloseSheet">关闭</text>
+      </view>
+
+      <view class="cat-tabs">
+        <view class="cat-tab {{formCategory === 'feeding' ? 'active' : ''}}" data-cat="feeding" bindtap="onSheetCategoryChange">喂奶</view>
+        <view class="cat-tab {{formCategory === 'sleep' ? 'active' : ''}}" data-cat="sleep" bindtap="onSheetCategoryChange">睡眠</view>
+        <view class="cat-tab {{formCategory === 'diaper' ? 'active' : ''}}" data-cat="diaper" bindtap="onSheetCategoryChange">换尿布</view>
+        <view class="cat-tab {{formCategory === 'growth' ? 'active' : ''}}" data-cat="growth" bindtap="onSheetCategoryChange">成长</view>
+        <view class="cat-tab {{formCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSheetCategoryChange">随手记</view>
+      </view>
+
+      <scroll-view scroll-y class="sheet-body">
+        <text class="field-label">具体项目</text>
+        <view class="chip-wrap">
+          <view
+            wx:for="{{subTypeList}}"
+            wx:key="key"
+            class="chip-btn {{formSubType === item.key ? 'active' : ''}}"
+            data-field="formSubType"
+            data-val="{{item.key}}"
+            bindtap="onSheetFieldTap"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <!-- Live timer shortcut -->
+        <view
+          wx:if="{{!editingLogId && (formCategory === 'sleep' || formSubType === 'breast_left' || formSubType === 'breast_right')}}"
+          class="timer-shortcut-box"
+        >
+          <text class="shortcut-desc">现在开始实时计时？</text>
+          <view
+            class="shortcut-go"
+            data-type="{{formCategory === 'sleep' ? 'sleep' : formSubType}}"
+            bindtap="onStartTimer"
+          >
+            开始计时
+          </view>
+        </view>
+
+        <!-- Bottle ml -->
+        <view wx:if="{{formCategory === 'feeding' && (formSubType === 'bottle_formula' || formSubType === 'bottle_breast')}}" class="field-group">
+          <text class="field-label">喂奶量 (ml)</text>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{mlPresets}}"
+              wx:key="*this"
+              class="chip-btn tabular {{formAmountMl == item ? 'active' : ''}}"
+              data-field="formAmountMl"
+              data-val="{{item}}"
+              bindtap="onSheetFieldTap"
+            >
+              {{item}} ml
+            </view>
+          </view>
+          <input
+            class="text-input tabular"
+            type="number"
+            value="{{formAmountMl}}"
+            data-field="formAmountMl"
+            bindinput="onSheetInput"
+            placeholder="输入奶量 (ml)"
+          />
+        </view>
+
+        <!-- Duration minutes -->
+        <view wx:if="{{formCategory === 'sleep' || (formCategory === 'feeding' && (formSubType === 'breast_left' || formSubType === 'breast_right'))}}" class="field-group">
+          <text class="field-label">持续时长 (分钟)</text>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{durationPresets}}"
+              wx:key="*this"
+              class="chip-btn tabular {{formDurationMin == item ? 'active' : ''}}"
+              data-field="formDurationMin"
+              data-val="{{item}}"
+              bindtap="onSheetFieldTap"
+            >
+              {{item}} 分
+            </view>
+          </view>
+          <input
+            class="text-input tabular"
+            type="number"
+            value="{{formDurationMin}}"
+            data-field="formDurationMin"
+            bindinput="onSheetInput"
+            placeholder="输入时长 (分钟)"
+          />
+        </view>
+
+        <!-- Diaper color -->
+        <view wx:if="{{formCategory === 'diaper' && (formSubType === 'dirty' || formSubType === 'mixed')}}" class="field-group">
+          <text class="field-label">便便性状 / 颜色</text>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{diaperColorPresets}}"
+              wx:key="*this"
+              class="chip-btn {{formDiaperColor === item ? 'active' : ''}}"
+              data-field="formDiaperColor"
+              data-val="{{item}}"
+              bindtap="onSheetFieldTap"
+            >
+              {{item}}
+            </view>
+          </view>
+        </view>
+
+        <!-- Growth measurement -->
+        <view wx:if="{{formCategory === 'growth' && formSubType === 'measurement'}}" class="field-row-3">
+          <view class="field-col">
+            <text class="field-label">体重 (kg)</text>
+            <input class="text-input tabular" type="digit" placeholder="5.40" value="{{formWeightKg}}" data-field="formWeightKg" bindinput="onSheetInput" />
+          </view>
+          <view class="field-col">
+            <text class="field-label">身长 (cm)</text>
+            <input class="text-input tabular" type="digit" placeholder="58.5" value="{{formHeightCm}}" data-field="formHeightCm" bindinput="onSheetInput" />
+          </view>
+          <view class="field-col">
+            <text class="field-label">头围 (cm)</text>
+            <input class="text-input tabular" type="digit" placeholder="39.0" value="{{formHeadCm}}" data-field="formHeadCm" bindinput="onSheetInput" />
+          </view>
+        </view>
+
+        <!-- Temperature -->
+        <view wx:if="{{formCategory === 'growth' && formSubType === 'temperature'}}" class="field-group">
+          <text class="field-label">体温 (°C)</text>
+          <input class="text-input tabular" type="digit" value="{{formTempC}}" data-field="formTempC" bindinput="onSheetInput" />
+        </view>
+
+        <!-- Date & Time -->
+        <view class="field-row">
+          <view class="field-col">
+            <text class="field-label">日期</text>
+            <picker mode="date" value="{{formDate}}" data-field="formDate" bindchange="onSheetInput">
+              <view class="text-input tabular">{{formDate}}</view>
+            </picker>
+          </view>
+          <view class="field-col">
+            <text class="field-label">时间</text>
+            <picker mode="time" value="{{formTime}}" data-field="formTime" bindchange="onSheetInput">
+              <view class="text-input tabular">{{formTime}}</view>
+            </picker>
+          </view>
+        </view>
+
+        <!-- Caregiver -->
+        <view class="field-group">
+          <text class="field-label">照护人</text>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{caregiverPresets}}"
+              wx:key="*this"
+              class="chip-btn {{formCaregiver === item ? 'active' : ''}}"
+              data-field="formCaregiver"
+              data-val="{{item}}"
+              bindtap="onSheetFieldTap"
+            >
+              {{item}}
+            </view>
+          </view>
+        </view>
+
+        <!-- Note -->
+        <view class="field-group">
+          <text class="field-label">备注说明（可选）</text>
+          <input
+            class="text-input"
+            maxlength="300"
+            placeholder="例如：拍嗝顺利、第一次自主翻身..."
+            value="{{formNote}}"
+            data-field="formNote"
+            bindinput="onSheetInput"
+          />
+        </view>
+
+        <!-- Daily Photos -->
+        <view class="field-group">
+          <text class="field-label">日常生活照（最多 4 张，可选）</text>
+          <view class="photo-picker-grid">
+            <view wx:for="{{formPhotos}}" wx:key="*this" class="photo-picker-item">
+              <image
+                class="photo-picker-img"
+                src="{{item}}"
+                mode="aspectFill"
+                data-url="{{item}}"
+                data-urls="{{formPhotos}}"
+                bindtap="onPreviewPhoto"
+              />
+              <view class="photo-remove-btn" data-index="{{index}}" catchtap="onRemovePhoto">×</view>
+            </view>
+            <view
+              wx:if="{{formPhotos.length < 4}}"
+              class="photo-add-btn"
+              bindtap="onChoosePhotos"
+            >
+              <text class="photo-add-plus">+</text>
+              <text class="photo-add-text">添加照片</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="sheet-footer">
+        <view wx:if="{{editingLogId}}" class="delete-btn" bindtap="onDeleteEditingLog">删除</view>
+        <button class="btn-primary save-btn" bindtap="onSaveSheet">保存记录</button>
+      </view>
+    </view>
+  </view>
+</view>

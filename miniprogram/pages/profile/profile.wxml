@@ -1,0 +1,131 @@
+<view class="page-wrap {{darkMode ? 'theme-dark' : ''}}">
+  <!-- Baby Profile Card -->
+  <view wx:if="{{activeBaby}}" class="card">
+    <view class="profile-head">
+      <image class="avatar" src="/images/baby-avatar.jpg" mode="aspectFill" />
+      <view class="profile-info">
+        <view class="name-row">
+          <text class="baby-name">{{activeBaby.name}}</text>
+          <view class="edit-btn" bindtap="onOpenEditBaby">编辑</view>
+        </view>
+        <text class="muted meta-line tabular">{{ageText}} · 生日 {{activeBaby.birthDate}}</text>
+        <text class="muted meta-line tabular">目标 {{activeBaby.targetFeedMl}} ml / 天 · {{activeBaby.targetSleepHours}} h 睡眠</text>
+      </view>
+    </view>
+
+    <view wx:if="{{babies.length > 1}}" class="switcher-wrap">
+      <text class="muted switcher-label">切换宝宝</text>
+      <view class="chip-wrap">
+        <view
+          wx:for="{{babies}}"
+          wx:key="_id"
+          class="chip-btn {{item._id === activeBaby._id ? 'active' : ''}}"
+          data-id="{{item._id}}"
+          bindtap="onSelectBaby"
+        >
+          {{item.name}}
+        </view>
+      </view>
+    </view>
+
+    <button class="btn-secondary add-baby-btn" bindtap="onOpenAddBaby">+ 添加其他宝宝档案</button>
+  </view>
+
+  <!-- Family Sync Invite Code Card -->
+  <view class="card">
+    <view class="sync-head">
+      <text class="section-title">多设备与家人同步</text>
+      <text class="sync-status {{cloudReady ? 'online' : ''}}">
+        {{cloudReady ? '微信云同步已连接' : '本机存储模式'}}
+      </text>
+    </view>
+
+    <text wx:if="{{!cloudReady}}" class="muted sync-tip">
+      在 miniprogram/app.js 填入您的微信云开发环境 ID（cloudEnvId）并部署 babySync 云函数后，即可用下方邀请码在爸爸妈妈多台微信间实时同步。
+    </text>
+
+    <view wx:if="{{activeBaby && activeBaby.inviteCode}}" class="invite-box">
+      <view>
+        <text class="muted invite-label">当前宝宝家庭邀请码</text>
+        <text class="invite-code tabular">{{activeBaby.inviteCode}}</text>
+      </view>
+      <view class="copy-btn" bindtap="onCopyInviteCode">复制邀请码</view>
+    </view>
+
+    <view class="join-wrap">
+      <text class="muted invite-label">输入配偶分享的邀请码加入同步</text>
+      <view class="join-row">
+        <input
+          class="text-input join-input tabular"
+          placeholder="例如 M8K4P2"
+          maxlength="10"
+          value="{{joinCodeInput}}"
+          data-field="joinCodeInput"
+          bindinput="onInput"
+        />
+        <button class="btn-primary join-btn" bindtap="onJoinByCode">加入</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Settings Card -->
+  <view class="card setting-card">
+    <view class="setting-row">
+      <view>
+        <text class="setting-title">夜间护眼模式</text>
+        <text class="muted setting-desc">凌晨起夜喂奶时不刺眼</text>
+      </view>
+      <switch checked="{{darkMode}}" color="#0F766E" bindchange="onToggleDarkMode" />
+    </view>
+  </view>
+
+  <!-- Edit / Add Baby Sheet -->
+  <view wx:if="{{modalOpen}}" class="sheet-mask" bindtap="onCloseModal">
+    <view class="sheet-panel {{darkMode ? 'theme-dark' : ''}}" catchtap="noop">
+      <view class="sheet-head">
+        <text class="sheet-title">{{editingBabyId ? '编辑宝宝档案' : '创建宝宝档案'}}</text>
+        <text class="muted" bindtap="onCloseModal">关闭</text>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">宝宝小名</text>
+        <input class="text-input" maxlength="40" value="{{formName}}" data-field="formName" bindinput="onInput" placeholder="例如：小禾" />
+      </view>
+
+      <view class="field-row">
+        <view>
+          <text class="field-label">出生日期</text>
+          <picker mode="date" value="{{formBirthDate}}" data-field="formBirthDate" bindchange="onInput">
+            <view class="text-input tabular">{{formBirthDate}}</view>
+          </picker>
+        </view>
+        <view>
+          <text class="field-label">默认照护人</text>
+          <input class="text-input" maxlength="40" value="{{formCaregiver}}" data-field="formCaregiver" bindinput="onInput" />
+        </view>
+      </view>
+
+      <view class="field-row">
+        <view>
+          <text class="field-label">每日目标奶量 (ml)</text>
+          <input class="text-input tabular" type="number" value="{{formTargetFeedMl}}" data-field="formTargetFeedMl" bindinput="onInput" />
+        </view>
+        <view>
+          <text class="field-label">每日目标睡眠 (h)</text>
+          <input class="text-input tabular" type="digit" value="{{formTargetSleepHours}}" data-field="formTargetSleepHours" bindinput="onInput" />
+        </view>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">性别</text>
+        <view class="seg-3">
+          <view class="seg-item {{formGender === 'girl' ? 'active' : ''}}" data-gender="girl" bindtap="onGenderTap">女宝</view>
+          <view class="seg-item {{formGender === 'boy' ? 'active' : ''}}" data-gender="boy" bindtap="onGenderTap">男宝</view>
+          <view class="seg-item {{formGender === 'unspecified' ? 'active' : ''}}" data-gender="unspecified" bindtap="onGenderTap">保密</view>
+        </view>
+      </view>
+
+      <button class="btn-primary" bindtap="onSaveBaby">保存档案</button>
+    </view>
+  </view>
+</view>

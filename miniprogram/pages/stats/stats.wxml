@@ -1,0 +1,73 @@
+<view class="page-wrap {{darkMode ? 'theme-dark' : ''}}">
+  <view wx:if="{{!baby}}" class="card">
+    <text class="muted">请先在「今日记录」创建宝宝档案</text>
+  </view>
+
+  <view wx:else>
+    <view class="kpi-grid">
+      <view class="card kpi-card">
+        <text class="muted kpi-label">近7天日均奶量</text>
+        <text class="kpi-val tabular">{{avgFeedMl}} <text class="muted kpi-unit">ml</text></text>
+      </view>
+      <view class="card kpi-card">
+        <text class="muted kpi-label">近7天日均睡眠</text>
+        <text class="kpi-val tabular">{{avgSleepHours}} <text class="muted kpi-unit">h</text></text>
+      </view>
+    </view>
+
+    <view wx:if="{{activeDay}}" class="card">
+      <text class="muted kpi-label">选中日详情 ({{activeDay.dateKey}})</text>
+      <text class="detail-line tabular">{{activeDay.totalFeedMl}} ml · {{activeDay.sleepHours}} 小时 · 尿布 {{activeDay.diaperTotal}} 次</text>
+    </view>
+
+    <view class="card">
+      <view class="chart-head">
+        <text class="chart-title">近 7 日喂奶总量 (ml)</text>
+        <text class="muted chart-target tabular">目标 {{baby.targetFeedMl}} ml</text>
+      </view>
+      <view class="bar-chart">
+        <view
+          wx:for="{{series}}"
+          wx:key="dateKey"
+          class="bar-col"
+          data-idx="{{index}}"
+          bindtap="onSelectBar"
+        >
+          <text class="muted bar-num tabular">{{item.totalFeedMl > 0 ? item.totalFeedMl : ''}}</text>
+          <view class="bar-track">
+            <view
+              class="bar-fill amber {{index === selectedIdx ? 'selected' : ''}} {{item.totalFeedMl === 0 ? 'empty' : ''}}"
+              style="height: {{item.feedBarPct}}%;"
+            ></view>
+          </view>
+          <text class="bar-day {{index === selectedIdx ? 'selected' : ''}}">{{item.weekday}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="chart-head">
+        <text class="chart-title">近 7 日睡眠时长 (小时)</text>
+        <text class="muted chart-target tabular">目标 {{baby.targetSleepHours}} h</text>
+      </view>
+      <view class="bar-chart">
+        <view
+          wx:for="{{series}}"
+          wx:key="dateKey"
+          class="bar-col"
+          data-idx="{{index}}"
+          bindtap="onSelectBar"
+        >
+          <text class="muted bar-num tabular">{{item.sleepHours > 0 ? item.sleepHours : ''}}</text>
+          <view class="bar-track">
+            <view
+              class="bar-fill indigo {{index === selectedIdx ? 'selected' : ''}} {{item.sleepHours === 0 ? 'empty' : ''}}"
+              style="height: {{item.sleepBarPct}}%;"
+            ></view>
+          </view>
+          <text class="bar-day {{index === selectedIdx ? 'selected' : ''}}">{{item.weekday}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

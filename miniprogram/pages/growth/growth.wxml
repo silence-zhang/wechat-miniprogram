@@ -1,0 +1,106 @@
+<view class="page-wrap {{darkMode ? 'theme-dark' : ''}}">
+  <view wx:if="{{!baby}}" class="card">
+    <text class="muted">请先在「今日记录」创建宝宝档案</text>
+  </view>
+
+  <view wx:else>
+    <view class="header-row">
+      <view>
+        <text class="page-title">生长发育记录</text>
+        <text class="muted page-sub">追踪体重、身长、头围与体温变化</text>
+      </view>
+      <view class="add-btn" bindtap="onOpenSheet">+ 记录体测</view>
+    </view>
+
+    <view class="kpi-grid">
+      <view class="card kpi-card">
+        <text class="muted kpi-label">最新体重</text>
+        <text class="kpi-val tabular">{{latestWeight}} <text class="muted unit">kg</text></text>
+      </view>
+      <view class="card kpi-card">
+        <text class="muted kpi-label">最新身长</text>
+        <text class="kpi-val tabular">{{latestHeight}} <text class="muted unit">cm</text></text>
+      </view>
+      <view class="card kpi-card">
+        <text class="muted kpi-label">最新头围</text>
+        <text class="kpi-val tabular">{{latestHead}} <text class="muted unit">cm</text></text>
+      </view>
+      <view class="card kpi-card">
+        <text class="muted kpi-label">最近体温</text>
+        <text class="kpi-val tabular">{{latestTemp}} <text class="muted unit">°C</text></text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="curve-head">
+        <text class="section-title">成长曲线</text>
+        <view class="seg">
+          <view class="seg-btn {{metric === 'weightKg' ? 'active' : ''}}" data-metric="weightKg" bindtap="onSwitchMetric">体重</view>
+          <view class="seg-btn {{metric === 'heightCm' ? 'active' : ''}}" data-metric="heightCm" bindtap="onSwitchMetric">身长</view>
+          <view class="seg-btn {{metric === 'headCm' ? 'active' : ''}}" data-metric="headCm" bindtap="onSwitchMetric">头围</view>
+        </view>
+      </view>
+
+      <canvas wx:if="{{hasChartPoints}}" type="2d" id="growthCanvas" class="growth-canvas"></canvas>
+      <view wx:else class="empty-curve">
+        <text class="muted">添加至少 1 条测量记录即可生成趋势曲线</text>
+      </view>
+    </view>
+
+    <view class="card list-card">
+      <view class="list-head">
+        <text class="section-title">体测历史记录</text>
+      </view>
+      <view wx:if="{{growthHistory.length === 0}}" class="empty-curve">
+        <text class="muted">暂无体测或体温记录</text>
+      </view>
+      <view wx:else>
+        <view wx:for="{{growthHistory}}" wx:key="_id" class="history-row hairline-row">
+          <view>
+            <text class="history-val tabular">{{item.summaryLine}}</text>
+            <text wx:if="{{item.note}}" class="muted history-note">{{item.note}}</text>
+          </view>
+          <text class="muted history-date tabular">{{item.dateKey}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{sheetOpen}}" class="sheet-mask" bindtap="onCloseSheet">
+    <view class="sheet-panel {{darkMode ? 'theme-dark' : ''}}" catchtap="noop">
+      <view class="sheet-head">
+        <text class="sheet-title">记录身高 / 体重</text>
+        <text class="muted" bindtap="onCloseSheet">关闭</text>
+      </view>
+
+      <view class="field-row-3">
+        <view>
+          <text class="field-label">体重 (kg)</text>
+          <input class="text-input tabular" type="digit" placeholder="5.40" value="{{formWeightKg}}" data-field="formWeightKg" bindinput="onInput" />
+        </view>
+        <view>
+          <text class="field-label">身长 (cm)</text>
+          <input class="text-input tabular" type="digit" placeholder="58.5" value="{{formHeightCm}}" data-field="formHeightCm" bindinput="onInput" />
+        </view>
+        <view>
+          <text class="field-label">头围 (cm)</text>
+          <input class="text-input tabular" type="digit" placeholder="39.0" value="{{formHeadCm}}" data-field="formHeadCm" bindinput="onInput" />
+        </view>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">测量日期</text>
+        <picker mode="date" value="{{formDate}}" data-field="formDate" bindchange="onInput">
+          <view class="text-input tabular">{{formDate}}</view>
+        </picker>
+      </view>
+
+      <view class="field-group">
+        <text class="field-label">备注（可选）</text>
+        <input class="text-input" placeholder="例如：满月体检" value="{{formNote}}" data-field="formNote" bindinput="onInput" />
+      </view>
+
+      <button class="btn-primary" bindtap="onSaveMeasurement">保存体测</button>
+    </view>
+  </view>
+</view>
