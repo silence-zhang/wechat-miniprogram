@@ -1,9 +1,8 @@
 const CATEGORY_LABELS = {
   feeding: '喂奶',
   sleep: '睡眠',
-  diaper: '换尿布',
   growth: '成长',
-  note: '随手记',
+  note: '日常照片',
 };
 
 const SUBTYPE_LABELS = {
@@ -14,13 +13,10 @@ const SUBTYPE_LABELS = {
   solids: '辅食',
   nap: '白天小睡',
   night_sleep: '夜间睡眠',
-  wet: '嘘嘘',
-  dirty: '便便',
-  mixed: '嘘嘘+便便',
   measurement: '身高体重',
   temperature: '体温测量',
   milestone: '成长里程碑',
-  daily_note: '日常随手记',
+  daily_note: '日常照片',
 };
 
 function formatDateKey(dateInput) {
@@ -123,8 +119,7 @@ function computeDailySummary(logs, dateKey) {
   let breastMin = 0;
   let totalSleepMin = 0;
   let sleepCount = 0;
-  let wetCount = 0;
-  let dirtyCount = 0;
+  let photoCount = 0;
 
   dayLogs.forEach((log) => {
     if (log.category === 'feeding') {
@@ -134,14 +129,8 @@ function computeDailySummary(logs, dateKey) {
     } else if (log.category === 'sleep') {
       sleepCount += 1;
       if (log.durationMin) totalSleepMin += Number(log.durationMin) || 0;
-    } else if (log.category === 'diaper') {
-      if (log.subType === 'wet') wetCount += 1;
-      else if (log.subType === 'dirty') dirtyCount += 1;
-      else if (log.subType === 'mixed') {
-        wetCount += 1;
-        dirtyCount += 1;
-      }
     }
+    if (Array.isArray(log.photos)) photoCount += log.photos.length;
   });
 
   return {
@@ -150,9 +139,7 @@ function computeDailySummary(logs, dateKey) {
     breastMin,
     totalSleepMin,
     sleepCount,
-    wetCount,
-    dirtyCount,
-    diaperTotal: dayLogs.filter((l) => l.category === 'diaper').length,
+    photoCount,
   };
 }
 
@@ -164,7 +151,6 @@ function formatLogMetric(log) {
   if (log.heightCm !== undefined && log.heightCm !== null) parts.push(`${log.heightCm} cm`);
   if (log.headCm !== undefined && log.headCm !== null) parts.push(`头围 ${log.headCm} cm`);
   if (log.tempC !== undefined && log.tempC !== null) parts.push(`${log.tempC} °C`);
-  if (log.diaperColor) parts.push(log.diaperColor);
   return parts.join(' · ');
 }
 

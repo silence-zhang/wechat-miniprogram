@@ -6,7 +6,6 @@ const TIMER_KEY = 'sprout_active_timer_v1';
 const DEFAULT_SUBTYPES = {
   feeding: 'bottle_formula',
   sleep: 'nap',
-  diaper: 'wet',
   growth: 'measurement',
   note: 'daily_note',
 };
@@ -23,17 +22,12 @@ const SUBTYPE_OPTIONS = {
     { key: 'nap', label: '白天小睡' },
     { key: 'night_sleep', label: '夜间睡眠' },
   ],
-  diaper: [
-    { key: 'wet', label: '嘘嘘' },
-    { key: 'dirty', label: '便便' },
-    { key: 'mixed', label: '嘘嘘+便便' },
-  ],
   growth: [
     { key: 'measurement', label: '身高体重' },
     { key: 'temperature', label: '体温测量' },
   ],
   note: [
-    { key: 'daily_note', label: '日常随手记' },
+    { key: 'daily_note', label: utils.SUBTYPE_LABELS.daily_note },
     { key: 'milestone', label: '成长里程碑' },
   ],
 };
@@ -55,8 +49,7 @@ Page({
       feedCount: 0,
       totalSleepHours: '0.0',
       sleepCount: 0,
-      wetCount: 0,
-      dirtyCount: 0,
+      photoCount: 0,
     },
     feedProgressPct: 0,
     sleepProgressPct: 0,
@@ -87,14 +80,12 @@ Page({
     formHeightCm: '',
     formHeadCm: '',
     formTempC: '36.5',
-    formDiaperColor: '金黄正常',
     formCaregiver: '妈妈',
     formNote: '',
     formPhotos: [],
     mlPresets: [60, 90, 120, 150, 180, 210],
     durationPresets: [15, 30, 45, 60, 90, 120],
     caregiverPresets: ['妈妈', '爸爸', '奶奶', '外婆', '月嫂'],
-    diaperColorPresets: ['金黄正常', '偏绿', '糊状偏稀', '成形较干'],
   },
 
   _timerInterval: null,
@@ -435,7 +426,6 @@ Page({
       formHeightCm: '',
       formHeadCm: '',
       formTempC: '36.5',
-      formDiaperColor: '金黄正常',
       formCaregiver: (this.data.baby && this.data.baby.caregiverName) || '妈妈',
       formNote: '',
       formPhotos: [],
@@ -465,7 +455,6 @@ Page({
       formHeightCm: target.heightCm !== undefined ? String(target.heightCm) : '',
       formHeadCm: target.headCm !== undefined ? String(target.headCm) : '',
       formTempC: target.tempC !== undefined ? String(target.tempC) : '36.5',
-      formDiaperColor: target.diaperColor || '金黄正常',
       formCaregiver: target.caregiver || '妈妈',
       formNote: target.note || '',
       formPhotos: Array.isArray(target.photos) ? target.photos : [],
@@ -586,7 +575,6 @@ Page({
       formHeightCm,
       formHeadCm,
       formTempC,
-      formDiaperColor,
       formCaregiver,
       formNote,
       formPhotos,
@@ -619,8 +607,6 @@ Page({
         (formSubType === 'breast_left' || formSubType === 'breast_right'))
     ) {
       payload.durationMin = Number(formDurationMin) || 0;
-    } else if (formCategory === 'diaper' && (formSubType === 'dirty' || formSubType === 'mixed')) {
-      payload.diaperColor = formDiaperColor;
     } else if (formCategory === 'growth') {
       if (formSubType === 'measurement') {
         if (formWeightKg && Number(formWeightKg) > 0) payload.weightKg = Number(formWeightKg);

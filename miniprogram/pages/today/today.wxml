@@ -144,7 +144,7 @@
     <view class="card status-strip">
       <text class="muted">距上次喂奶 <text class="strong tabular">{{lastFeedText}}</text></text>
       <text class="muted">|</text>
-      <text class="muted">尿布 <text class="strong tabular">嘘嘘 {{summary.wetCount}} · 便便 {{summary.dirtyCount}}</text></text>
+      <text class="muted">日常照片 <text class="strong tabular">{{summary.photoCount}} 张</text></text>
     </view>
 
     <!-- 4 Quick-Log Action Buttons -->
@@ -169,7 +169,7 @@
           <view class="filter-tab {{filterCategory === 'all' ? 'active' : ''}}" data-cat="all" bindtap="onSelectFilter">全部</view>
           <view class="filter-tab {{filterCategory === 'feeding' ? 'active' : ''}}" data-cat="feeding" bindtap="onSelectFilter">喂奶</view>
           <view class="filter-tab {{filterCategory === 'sleep' ? 'active' : ''}}" data-cat="sleep" bindtap="onSelectFilter">睡眠</view>
-          <view class="filter-tab {{filterCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSelectFilter">照片</view>
+          <view class="filter-tab {{filterCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSelectFilter">日常照片</view>
           <view class="filter-tab {{filterCategory === 'growth' ? 'active' : ''}}" data-cat="growth" bindtap="onSelectFilter">成长</view>
         </view>
       </view>
@@ -228,9 +228,8 @@
       <view class="cat-tabs">
         <view class="cat-tab {{formCategory === 'feeding' ? 'active' : ''}}" data-cat="feeding" bindtap="onSheetCategoryChange">喂奶</view>
         <view class="cat-tab {{formCategory === 'sleep' ? 'active' : ''}}" data-cat="sleep" bindtap="onSheetCategoryChange">睡眠</view>
-        <view class="cat-tab {{formCategory === 'diaper' ? 'active' : ''}}" data-cat="diaper" bindtap="onSheetCategoryChange">换尿布</view>
+        <view class="cat-tab {{formCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSheetCategoryChange">日常照片</view>
         <view class="cat-tab {{formCategory === 'growth' ? 'active' : ''}}" data-cat="growth" bindtap="onSheetCategoryChange">成长</view>
-        <view class="cat-tab {{formCategory === 'note' ? 'active' : ''}}" data-cat="note" bindtap="onSheetCategoryChange">随手记</view>
       </view>
 
       <scroll-view scroll-y class="sheet-body">
@@ -313,23 +312,6 @@
           />
         </view>
 
-        <!-- Diaper color -->
-        <view wx:if="{{formCategory === 'diaper' && (formSubType === 'dirty' || formSubType === 'mixed')}}" class="field-group">
-          <text class="field-label">便便性状 / 颜色</text>
-          <view class="chip-wrap">
-            <view
-              wx:for="{{diaperColorPresets}}"
-              wx:key="*this"
-              class="chip-btn {{formDiaperColor === item ? 'active' : ''}}"
-              data-field="formDiaperColor"
-              data-val="{{item}}"
-              bindtap="onSheetFieldTap"
-            >
-              {{item}}
-            </view>
-          </view>
-        </view>
-
         <!-- Growth measurement -->
         <view wx:if="{{formCategory === 'growth' && formSubType === 'measurement'}}" class="field-row-3">
           <view class="field-col">
@@ -400,7 +382,7 @@
 
         <!-- Daily Photos -->
         <view class="field-group">
-          <text class="field-label">日常生活照（最多 4 张，可选）</text>
+          <text class="field-label">日常照片（最多 4 张，可选）</text>
           <view class="photo-picker-grid">
             <view wx:for="{{formPhotos}}" wx:key="*this" class="photo-picker-item">
               <image

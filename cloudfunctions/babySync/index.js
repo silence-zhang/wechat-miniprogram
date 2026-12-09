@@ -144,7 +144,7 @@ exports.main = async (event) => {
       const { babyId, logId, payload = {} } = event;
       await assertBabyMember(babyId, openid);
 
-      const category = ['feeding', 'sleep', 'diaper', 'growth', 'note'].includes(payload.category)
+      const category = ['feeding', 'sleep', 'growth', 'note'].includes(payload.category)
         ? payload.category
         : 'note';
 
@@ -152,7 +152,9 @@ exports.main = async (event) => {
         babyId,
         authorOpenId: openid,
         category,
-        subType: sanitizeString(payload.subType, 40, 'daily_note') || 'daily_note',
+        subType: payload.category === 'diaper'
+          ? 'daily_note'
+          : sanitizeString(payload.subType, 40, 'daily_note') || 'daily_note',
         occurredAt: sanitizeString(payload.occurredAt, 40, new Date().toISOString()),
         dateKey: sanitizeString(payload.dateKey, 10, new Date().toISOString().slice(0, 10)),
         caregiver: sanitizeString(payload.caregiver, 30, '妈妈'),
@@ -177,9 +179,6 @@ exports.main = async (event) => {
       }
       if (payload.tempC !== undefined && payload.tempC !== null && Number(payload.tempC) >= 34) {
         docData.tempC = Number(clampNumber(payload.tempC, 34, 43, 36.5).toFixed(1));
-      }
-      if (payload.diaperColor) {
-        docData.diaperColor = sanitizeString(payload.diaperColor, 20);
       }
       if (Array.isArray(payload.photos)) {
         docData.photos = payload.photos

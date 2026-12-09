@@ -106,12 +106,18 @@ async function joinBabyByCode(inviteCode) {
   return joined;
 }
 
+// Read old records under the photo category without rewriting stored history.
+function normalizeLog(log) {
+  if (log.category !== 'diaper') return log;
+  return { ...log, category: 'note', subType: 'daily_note' };
+}
+
 async function listLogs(babyId) {
   const app = getAppInstance();
   if (!babyId) return [];
   if (app.globalData.cloudReady) {
     const res = await callCloud('listLogs', { babyId });
-    const sorted = (res.logs || []).sort(
+    const sorted = (res.logs || []).map(normalizeLog).sort(
       (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
     );
     app.globalData.logs = sorted;
@@ -120,6 +126,7 @@ async function listLogs(babyId) {
   const all = wx.getStorageSync(LOCAL_LOGS_KEY) || [];
   const filtered = all
     .filter((l) => l.babyId === babyId)
+    .map(normalizeLog)
     .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
   app.globalData.logs = filtered;
   return filtered;

@@ -297,7 +297,6 @@
   color: #3730A3;
 }
 
-.quick-btn.diaper,
 .quick-btn.note {
   background-color: #CCFBF1;
   color: #115E59;
@@ -396,10 +395,6 @@
 
 .log-dot.sleep {
   background-color: #4338CA;
-}
-
-.log-dot.diaper {
-  background-color: #0F766E;
 }
 
 .log-dot.growth {
@@ -554,7 +549,7 @@
 
 .cat-tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8rpx;
   background-color: #F1F5F9;
   padding: 6rpx;

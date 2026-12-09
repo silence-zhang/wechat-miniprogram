@@ -17,7 +17,7 @@
 
     <view wx:if="{{activeDay}}" class="card">
       <text class="muted kpi-label">选中日详情 ({{activeDay.dateKey}})</text>
-      <text class="detail-line tabular">{{activeDay.totalFeedMl}} ml · {{activeDay.sleepHours}} 小时 · 尿布 {{activeDay.diaperTotal}} 次</text>
+      <text class="detail-line tabular">{{activeDay.totalFeedMl}} ml · {{activeDay.sleepHours}} 小时 · 日常照片 {{activeDay.photoCount}} 张</text>
     </view>
 
     <view class="card">
