@@ -39,6 +39,39 @@ async function assertBabyMember(babyId, openid) {
   return baby;
 }
 
+async function getPhotoUrls(logs, babyId, envId) {
+  if (!envId) return {};
+  const fileIds = new Set();
+  for (const log of logs) {
+    if (!Array.isArray(log.photos)) continue;
+    for (const fileId of log.photos) {
+      if (typeof fileId !== 'string') continue;
+      const match = /^cloud:\/\/([\w-]+)\.[\w-]+\/baby-photos\/([\w-]+)\/[\w-]+\.[a-z\d]+$/i.exec(fileId);
+      if (match && match[1] === envId && match[2] === babyId) fileIds.add(fileId);
+    }
+  }
+
+  const urls = {};
+  const files = Array.from(fileIds);
+  const batches = [];
+  for (let start = 0; start < files.length; start += 50) {
+    const fileList = files.slice(start, start + 50).map((fileID) => ({ fileID, maxAge: 600 }));
+    batches.push(cloud.getTempFileURL({ fileList }));
+  }
+  for (const batch of await Promise.allSettled(batches)) {
+    if (batch.status === 'rejected') {
+      console.warn('无法生成家庭照片临时链接');
+      continue;
+    }
+    for (const file of batch.value.fileList || []) {
+      if (file.status === 0 && file.tempFileURL && fileIds.has(file.fileID)) {
+        urls[file.fileID] = file.tempFileURL;
+      }
+    }
+  }
+  return urls;
+}
+
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
   const openid = wxContext.OPENID;
@@ -137,7 +170,11 @@ exports.main = async (event) => {
         .orderBy('occurredAt', 'desc')
         .limit(250)
         .get();
-      return { ok: true, logs: res.data || [] };
+      const logs = res.data || [];
+      const photoUrls = event.includePhotoUrls === true
+        ? await getPhotoUrls(logs, babyId, wxContext.ENV)
+        : {};
+      return { ok: true, logs, photoUrls };
     }
 
     if (action === 'saveLog') {

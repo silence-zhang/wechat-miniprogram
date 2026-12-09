@@ -83,6 +83,7 @@ Page({
     formCaregiver: '妈妈',
     formNote: '',
     formPhotos: [],
+    formPhotoSources: {},
     mlPresets: [60, 90, 120, 150, 180, 210],
     durationPresets: [15, 30, 45, 60, 90, 120],
     caregiverPresets: ['妈妈', '爸爸', '奶奶', '外婆', '月嫂'],
@@ -179,7 +180,7 @@ Page({
         });
         return;
       }
-      const logs = await cloud.listLogs(activeBaby._id);
+      const logs = await cloud.listLogs(activeBaby._id, { includePhotoUrls: true });
       this.setData({
         baby: activeBaby,
         babyAgeText: utils.formatBabyAge(activeBaby.birthDate),
@@ -207,8 +208,7 @@ Page({
           onChange: async (snapshot) => {
             if (snapshot && snapshot.type !== 'init') {
               try {
-                const logs = await cloud.listLogs(babyId);
-                app.globalData.logs = logs;
+                const logs = await cloud.listLogs(babyId, { includePhotoUrls: true });
                 this.setData({ logs });
                 this._recomputeView();
               } catch {
@@ -254,6 +254,7 @@ Page({
         displayTitle: utils.SUBTYPE_LABELS[l.subType] || utils.CATEGORY_LABELS[l.category],
         displayTime: utils.formatTimeShort(l.occurredAt),
         displayMetric: utils.formatLogMetric(l),
+        displayPhotos: l.photoSources || l.photos || [],
       }));
 
     this.setData({
@@ -429,6 +430,7 @@ Page({
       formCaregiver: (this.data.baby && this.data.baby.caregiverName) || '妈妈',
       formNote: '',
       formPhotos: [],
+      formPhotoSources: {},
     });
   },
 
@@ -436,6 +438,13 @@ Page({
     const { id } = e.currentTarget.dataset;
     const target = this.data.logs.find((l) => l._id === id);
     if (!target) return;
+    const photos = Array.isArray(target.photos) ? target.photos : [];
+    const photoSources = {};
+    if (target.photoSources) {
+      photos.forEach((fileId, index) => {
+        photoSources[fileId] = target.photoSources[index];
+      });
+    }
     const d = new Date(target.occurredAt);
     const timeStr = Number.isNaN(d.getTime())
       ? '12:00'
@@ -457,7 +466,8 @@ Page({
       formTempC: target.tempC !== undefined ? String(target.tempC) : '36.5',
       formCaregiver: target.caregiver || '妈妈',
       formNote: target.note || '',
-      formPhotos: Array.isArray(target.photos) ? target.photos : [],
+      formPhotos: photos,
+      formPhotoSources: photoSources,
     });
   },
 
@@ -552,12 +562,13 @@ Page({
   },
 
   onPreviewPhoto(e) {
-    const { url, urls } = e.currentTarget.dataset;
+    const { url, urls, form } = e.currentTarget.dataset;
     const list = Array.isArray(urls) && urls.length ? urls : [url];
     if (!url) return;
+    const sources = form ? this.data.formPhotoSources : {};
     wx.previewImage({
-      current: url,
-      urls: list,
+      current: sources[url] || url,
+      urls: list.map((fileId) => sources[fileId] || fileId),
     });
   },
 

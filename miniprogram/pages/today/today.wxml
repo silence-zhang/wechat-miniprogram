@@ -197,16 +197,16 @@
             <text class="muted log-sub tabular">
               {{item.displayMetric}}{{item.displayMetric && item.caregiver ? ' · ' : ''}}{{item.caregiver || ''}}{{item.note ? ' · ' + item.note : ''}}
             </text>
-            <view wx:if="{{item.photos && item.photos.length}}" class="timeline-photos">
+            <view wx:if="{{item.displayPhotos.length}}" class="timeline-photos">
               <image
-                wx:for="{{item.photos}}"
+                wx:for="{{item.displayPhotos}}"
                 wx:for-item="photoUrl"
                 wx:key="*this"
                 class="timeline-photo-thumb"
                 src="{{photoUrl}}"
                 mode="aspectFill"
                 data-url="{{photoUrl}}"
-                data-urls="{{item.photos}}"
+                data-urls="{{item.displayPhotos}}"
                 catchtap="onPreviewPhoto"
               />
             </view>
@@ -387,10 +387,11 @@
             <view wx:for="{{formPhotos}}" wx:key="*this" class="photo-picker-item">
               <image
                 class="photo-picker-img"
-                src="{{item}}"
+                src="{{formPhotoSources[item] || item}}"
                 mode="aspectFill"
                 data-url="{{item}}"
                 data-urls="{{formPhotos}}"
+                data-form="{{true}}"
                 bindtap="onPreviewPhoto"
               />
               <view class="photo-remove-btn" data-index="{{index}}" catchtap="onRemovePhoto">×</view>

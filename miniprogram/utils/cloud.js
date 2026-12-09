@@ -112,15 +112,23 @@ function normalizeLog(log) {
   return { ...log, category: 'note', subType: 'daily_note' };
 }
 
-async function listLogs(babyId) {
+async function listLogs(babyId, { includePhotoUrls = false } = {}) {
   const app = getAppInstance();
   if (!babyId) return [];
   if (app.globalData.cloudReady) {
-    const res = await callCloud('listLogs', { babyId });
+    const res = await callCloud('listLogs', { babyId, includePhotoUrls });
     const sorted = (res.logs || []).map(normalizeLog).sort(
       (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
     );
     app.globalData.logs = sorted;
+    if (includePhotoUrls && res.photoUrls) {
+      return sorted.map((log) => ({
+        ...log,
+        photoSources: Array.isArray(log.photos)
+          ? log.photos.map((fileId) => res.photoUrls[fileId] || fileId)
+          : [],
+      }));
+    }
     return sorted;
   }
   const all = wx.getStorageSync(LOCAL_LOGS_KEY) || [];
