@@ -10,6 +10,7 @@ App({
     logs: [],
     darkMode: false,
   },
+  
   onLaunch() {
     const darkMode = !!wx.getStorageSync('sprout_dark_mode');
     this.globalData.darkMode = darkMode;
